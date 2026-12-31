@@ -1,23 +1,41 @@
 # Local RAG: Nutrition Textbook Q&A
 
-A Retrieval Augmented Generation (RAG) notebook that answers questions about human nutrition. It finds relevant passages in a textbook and passes them to a Gemma model running on the notebook's GPU.
+A Retrieval Augmented Generation (RAG) notebook that answers questions about human nutrition from a 1,200-page textbook. It finds the most relevant passages and gives them to a Gemma model, which writes the answer.
+
+[Open in Google Colab](https://colab.research.google.com/github/saptakb3/RAG/blob/main/rag_project.ipynb)
 
 ## How it works
 
-1. **Load embeddings:** reads text chunks and their embeddings from a CSV file.
-2. **Retrieve:** embeds the question with `all-mpnet-base-v2` and picks the top 5 chunks by dot product.
-3. **Augment:** adds those chunks to the prompt as context.
-4. **Generate:** answers with `google/gemma-2b-it` or `google/gemma-7b-it`, chosen by available GPU memory.
+```
+PDF -> chunks -> embeddings -> top matches for the question -> Gemma -> answer + source pages
+```
 
-The `ask()` function near the end of the notebook runs steps 2 to 4 together.
+1. **Prepare:** reads the PDF with PyMuPDF and splits it into 1,680 chunks of up to 10 sentences.
+2. **Embed:** turns each chunk into a 768-number vector with `all-mpnet-base-v2`.
+3. **Retrieve:** embeds the question and picks the closest chunks by dot product.
+4. **Generate:** asks Gemma to answer from those chunks, or to say the passages do not cover the question.
+
+The notebook also compares answers with and without retrieval, and includes a small check of how often the right passage is found (Hit@1, 3 and 5).
+
+## Tech stack
+
+PyTorch, Sentence Transformers, Hugging Face Transformers, spaCy, PyMuPDF, pandas
 
 ## How to run
 
-1. Open `rag_project.ipynb` in Google Colab and select a GPU runtime.
-2. Create `text_chunks_and_embeddings_df.csv` and upload it to the Colab session. This notebook does not create it. The [original notebook](https://github.com/mrdbourke/simple-local-rag) does.
-3. Accept the Gemma licence on [Hugging Face](https://huggingface.co/google/gemma-2b-it) and create an access token.
-4. In Colab, open **Secrets** (the key icon), add the token as `HF_TOKEN`, and allow notebook access.
-5. Run the cells in order. The textbook PDF downloads automatically.
+1. Open the notebook in Google Colab and select a GPU runtime (T4 is enough).
+2. Accept the Gemma licence on [Hugging Face](https://huggingface.co/google/gemma-2b-it) and create an access token.
+3. In Colab, open **Secrets** (the key icon), add the token as `HF_TOKEN`, and allow notebook access.
+4. Choose **Runtime > Run all**.
+
+The PDF is downloaded and the embeddings are created on the first run. No other files are needed.
+
+## Limitations
+
+- The model can still make mistakes, so check answers against the source pages it lists.
+- Only the text is used. Tables and images are not handled well.
+- The retrieval check uses 8 questions, so it is a quick test, not a benchmark.
+- This is a learning project, not medical or dietary advice.
 
 ## Credits
 
