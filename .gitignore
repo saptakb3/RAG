@@ -1,0 +1,4 @@
+*.csv
+*.pdf
+.env
+.ipynb_checkpoints/
